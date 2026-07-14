@@ -1,68 +1,132 @@
 // ==UserScript==
-// @name     Google Search Link To Map
-// @include https://www.google.*/search*
+// @name         Google Search Link To Map
+// @include      https://www.google.*/search*
+// @run-at       document-idle
 // ==/UserScript==
 
-var elem = document.getElementById('lu_map');
-if (elem !== null) {
-    var link = window.location.href;
-    var step = link.split('q=')[1];
-    var query = step.split('&')[0];
-    elem.parentElement.setAttribute('href', 'https://www.google.com/maps?q=' + query);
-}
+(function () {
+    'use strict';
 
-function addMapsButton() {
-    // Find the existing results tabs container (Images, News, etc.)
-    const tabsContainer = document.querySelector("[role='navigation']").querySelector("[role='listitem']").parentNode;
+    function getMapsUrl() {
+        const query = new URLSearchParams(window.location.search).get('q');
 
-    // Give up if the container wasn't found
-    if (!tabsContainer) {
-        return;
+        return query ?
+            `https://www.google.com/maps?q=${encodeURIComponent(query)}`
+            : null;
     }
 
-    // Sibling link (to steal stuff from)
+    function addLinkToMapImage() {
+        const elem =
+            document.getElementById('lu_map') ||
+            document.querySelector('img[src^="//www.google.com/maps/vt/"]') ||
+            document.querySelector('img[src^="https://www.google.com/maps/vt/"]');
 
-    const siblingLink = tabsContainer.querySelector('a');
+        if (!elem || elem.dataset.mapsLinkAdded === 'true') {
+            return false;
+        }
 
-    // Maps button
+        const mapsUrl = getMapsUrl();
 
-    const mapsButton = document.createElement('a');
+        if (!mapsUrl) {
+            return false;
+        }
 
-    mapsButton.classList = siblingLink.classList;
+        // Use an existing enclosing link when one exists.
+        const existingLink = elem.closest('a');
 
-    const searchQuery = new URLSearchParams(window.location.search).get('q');
+        if (existingLink) {
+            existingLink.href = mapsUrl;
+        } else {
+            // Otherwise wrap a suitable container in a new link.
+            const target =
+                elem.closest('.ZqGZZ') ||
+                elem.closest('.Lx2b0d') ||
+                elem;
 
-    mapsButton.href = `http://maps.google.com/maps?q=${searchQuery}`;
+            const link = document.createElement('a');
+            link.href = mapsUrl;
+            link.style.display = 'block';
 
-    // Button content (text)
+            target.parentNode.insertBefore(link, target);
+            link.appendChild(target);
+        }
 
-    const divContainer = document.createElement('div');
+        elem.dataset.mapsLinkAdded = 'true';
+        return true;
+    }
 
-    divContainer.classList = siblingLink.childNodes[0].classList;
+    function addMapsButton() {
+        const navigation = document.querySelector("[role='navigation']");
 
-    mapsButton.append(divContainer);
+        if (!navigation) {
+            return false;
+        }
 
-    const textContainer = document.createElement('span');
+        const firstListItem = navigation.querySelector("[role='listitem']");
 
-    textContainer.innerText = 'Maps';
+        if (!firstListItem) {
+            return false;
+        }
 
-    textContainer.classList = siblingLink.childNodes[0].childNodes[0].classList;
+        const tabsContainer = firstListItem.parentNode;
 
-    divContainer.append(textContainer);
+        if (!tabsContainer || tabsContainer.querySelector('[data-custom-maps-button]')) {
+            return false;
+        }
 
-    // Button container
+        const siblingLink = tabsContainer.querySelector('a');
 
-    const buttonContainer = document.createElement('div');
+        if (!siblingLink) {
+            return false;
+        }
 
-    buttonContainer.classList = siblingLink.parentNode.classList;
+        const searchQuery = new URLSearchParams(window.location.search).get('q');
 
-    buttonContainer.append(mapsButton);
+        if (!searchQuery) {
+            return false;
+        }
 
-    // Insert the Maps button at the beginning of the tabs container
-    //tabsContainer.insertBefore(buttonContainer, tabsContainer.childNodes[1]);
-    //tabsContainer.insertBefore(mapsListItem,tabsContainer.children[1]);
-    tabsContainer.insertBefore(buttonContainer, tabsContainer.children[tabsContainer.children.length - 1]);
-}
+        const mapsButton = document.createElement('a');
+        mapsButton.className = siblingLink.className;
+        mapsButton.href =
+            `https://www.google.com/maps?q=${encodeURIComponent(searchQuery)}`;
+        mapsButton.dataset.customMapsButton = 'true';
 
-// Call the function to add the button
-addMapsButton();
+        const divContainer = document.createElement('div');
+        divContainer.className =
+            siblingLink.firstElementChild?.className || '';
+
+        const textContainer = document.createElement('span');
+        textContainer.textContent = 'Maps';
+        textContainer.className =
+            siblingLink.firstElementChild?.firstElementChild?.className || '';
+
+        divContainer.appendChild(textContainer);
+        mapsButton.appendChild(divContainer);
+
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = siblingLink.parentElement?.className || '';
+        buttonContainer.appendChild(mapsButton);
+
+        tabsContainer.insertBefore(
+            buttonContainer,
+            tabsContainer.lastElementChild
+        );
+
+        return true;
+    }
+
+    function applyChanges() {
+        addLinkToMapImage();
+        addMapsButton();
+    }
+
+    applyChanges();
+
+    const observer = new MutationObserver(applyChanges);
+
+    observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true
+    });
+})();
