@@ -74,7 +74,11 @@
             return false;
         }
 
-        const siblingLink = tabsContainer.querySelector('a');
+        // The first tab can have extra markup (for example, "AI Mode").
+        // Use a regular list-item link so the label gets the standard tab
+        // styling rather than one of the special tab's container classes.
+        const siblingLink =
+            tabsContainer.querySelector("[role='listitem'] > a");
 
         if (!siblingLink) {
             return false;
@@ -106,6 +110,7 @@
 
         const buttonContainer = document.createElement('div');
         buttonContainer.className = siblingLink.parentElement?.className || '';
+        buttonContainer.setAttribute('role', 'listitem');
         buttonContainer.appendChild(mapsButton);
 
         tabsContainer.insertBefore(
