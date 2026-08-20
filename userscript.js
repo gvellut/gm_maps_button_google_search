@@ -16,10 +16,15 @@
     }
 
     function addLinkToMapImage() {
+        const sidebarMapImages = document.querySelectorAll(
+            '#rhs img[src^="//www.google.com/maps/vt/"], ' +
+            '#rhs img[src^="https://www.google.com/maps/vt/"]'
+        );
         const elem =
             document.getElementById('lu_map') ||
-            document.querySelector('img[src^="//www.google.com/maps/vt/"]') ||
-            document.querySelector('img[src^="https://www.google.com/maps/vt/"]');
+            Array.from(sidebarMapImages).find(
+                image => !image.closest('[jscontroller="peHhZb"]')
+            );
 
         if (!elem || elem.dataset.mapsLinkAdded === 'true') {
             return false;
@@ -31,26 +36,16 @@
             return false;
         }
 
-        // Use an existing enclosing link when one exists.
+        // Only retarget an existing link. Reparenting Google's map container
+        // breaks the controller-owned DOM used by interactive minimaps: the
+        // hover preview disappears and the expanded map renders blank.
         const existingLink = elem.closest('a');
 
-        if (existingLink) {
-            existingLink.href = mapsUrl;
-        } else {
-            // Otherwise wrap a suitable container in a new link.
-            const target =
-                elem.closest('.ZqGZZ') ||
-                elem.closest('.Lx2b0d') ||
-                elem;
-
-            const link = document.createElement('a');
-            link.href = mapsUrl;
-            link.style.display = 'block';
-
-            target.parentNode.insertBefore(link, target);
-            link.appendChild(target);
+        if (!existingLink) {
+            return false;
         }
 
+        existingLink.href = mapsUrl;
         elem.dataset.mapsLinkAdded = 'true';
         return true;
     }
@@ -122,7 +117,7 @@
     }
 
     function applyChanges() {
-        addLinkToMapImage();
+        // addLinkToMapImage();
         addMapsButton();
     }
 
