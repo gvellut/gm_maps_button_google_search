@@ -117,7 +117,7 @@
     }
 
     function applyChanges() {
-        // addLinkToMapImage();
+        addLinkToMapImage();
         addMapsButton();
     }
 
