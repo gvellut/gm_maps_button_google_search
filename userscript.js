@@ -16,36 +16,63 @@
     }
 
     function addLinkToMapImage() {
-        const sidebarMapImages = document.querySelectorAll(
-            '#rhs img[src^="//www.google.com/maps/vt/"], ' +
-            '#rhs img[src^="https://www.google.com/maps/vt/"]'
-        );
-        const elem =
-            document.getElementById('lu_map') ||
-            Array.from(sidebarMapImages).find(
-                image => !image.closest('[jscontroller="peHhZb"]')
-            );
-
-        if (!elem || elem.dataset.mapsLinkAdded === 'true') {
-            return false;
-        }
-
         const mapsUrl = getMapsUrl();
 
         if (!mapsUrl) {
             return false;
         }
 
-        // Only retarget an existing link. Reparenting Google's map container
-        // breaks the controller-owned DOM used by interactive minimaps: the
-        // hover preview disappears and the expanded map renders blank.
-        const existingLink = elem.closest('a');
+        // Interactive minimaps must keep Google's controller-owned DOM intact.
+        // Retarget their existing link, but never wrap or reparent them.
+        const inlineMap = document.getElementById('lu_map');
 
-        if (!existingLink) {
+        if (inlineMap && inlineMap.dataset.mapsLinkAdded !== 'true') {
+            const inlineMapLink = inlineMap.closest('a');
+
+            if (inlineMapLink) {
+                inlineMapLink.href = mapsUrl;
+                inlineMap.dataset.mapsLinkAdded = 'true';
+                return true;
+            }
+        }
+
+        const sidebarMapImages = document.querySelectorAll(
+            '#rhs .ZqGZZ img, ' +
+            '#rhs img[src^="//www.google.com/maps/vt/"], ' +
+            '#rhs img[src^="https://www.google.com/maps/vt/"]'
+        );
+        const elem = Array.from(sidebarMapImages).find(
+            image => image.dataset.mapsLinkAdded !== 'true'
+        );
+
+        if (!elem) {
             return false;
         }
 
-        existingLink.href = mapsUrl;
+        const existingLink = elem.closest('a');
+
+        if (existingLink) {
+            existingLink.href = mapsUrl;
+        } else {
+            // Sidebar maps are static images, so it is safe to link their
+            // container without affecting interactive minimaps in the results.
+            const target =
+                elem.closest('.ZqGZZ') ||
+                elem.closest('.Lx2b0d') ||
+                elem;
+
+            if (!target.parentNode) {
+                return false;
+            }
+
+            const link = document.createElement('a');
+            link.href = mapsUrl;
+            link.style.display = 'block';
+
+            target.parentNode.insertBefore(link, target);
+            link.appendChild(target);
+        }
+
         elem.dataset.mapsLinkAdded = 'true';
         return true;
     }
