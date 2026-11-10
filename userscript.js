@@ -1,5 +1,6 @@
 // ==UserScript==
 // @name         Google Search Link To Map
+// @version      1.1
 // @include      https://www.google.*/search*
 // @run-at       document-idle
 // ==/UserScript==
