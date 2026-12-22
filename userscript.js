@@ -42,8 +42,11 @@
             '#rhs img[src^="//www.google.com/maps/vt/"], ' +
             '#rhs img[src^="https://www.google.com/maps/vt/"]'
         );
+        // Skip both the preview and live tiles of expandable sidebar maps.
+        // Wrapping their container can leave the map blank after loading.
         const elem = Array.from(sidebarMapImages).find(
-            image => image.dataset.mapsLinkAdded !== 'true'
+            image => image.dataset.mapsLinkAdded !== 'true' &&
+                !image.closest('[jscontroller="peHhZb"]')
         );
 
         if (!elem) {
@@ -55,8 +58,7 @@
         if (existingLink) {
             existingLink.href = mapsUrl;
         } else {
-            // Sidebar maps are static images, so it is safe to link their
-            // container without affecting interactive minimaps in the results.
+            // Only wrap the container of a static sidebar map.
             const target =
                 elem.closest('.ZqGZZ') ||
                 elem.closest('.Lx2b0d') ||
